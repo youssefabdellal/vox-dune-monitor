@@ -35,7 +35,12 @@ jobs:
       - name: Install Playwright Chromium
         run: |
           python -m playwright install --with-deps chromium
-
+          
+      - name: Test VOX connection
+        run: |
+          echo "Testing VOX website..."
+          curl -I -L --max-time 30 https://egy.voxcinemas.com/showtimes/city-centre-almaza
+          
       - name: Run VOX tracker
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
