@@ -36,14 +36,25 @@ jobs:
         run: |
           python -m playwright install --with-deps chromium
           
+      
       - name: Test VOX connection
         run: |
           echo "Testing DNS..."
           getent hosts egy.voxcinemas.com
 
-          echo "Testing HTTPS..."
-          curl -Iv --connect-timeout 15 --max-time 30 \
+          echo "Downloading actual VOX page..."
+          curl -sS -L \
+            --connect-timeout 15 \
+            --max-time 45 \
+            -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36" \
+            -o /tmp/vox.html \
+            -w "HTTP status: %{http_code}\nDownloaded bytes: %{size_download}\n" \
             https://egy.voxcinemas.com/showtimes/city-centre-almaza
+
+          echo "Checking page content..."
+          grep -oiE '<title[^>]*>[^<]*</title>' /tmp/vox.html | head -1 || true
+          grep -o 'dune-part-three' /tmp/vox.html | head -1 || true
+
           
       - name: Run VOX tracker
         env:
