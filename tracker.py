@@ -14,6 +14,12 @@ STATE_FILE = "state.json"
 
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
+PROXY_URL = os.getenv("PROXY_URL")  # optional, e.g. http://user:pass@host:port
+
+USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
 
 
 def open_page(page, url, retries=MAX_RETRIES):
@@ -22,10 +28,16 @@ def open_page(page, url, retries=MAX_RETRIES):
             print(f"Opening page (attempt {attempt}/{retries}): {url}")
             response = page.goto(
                 url,
-                wait_until="commit",
-                timeout=60000
+                wait_until="domcontentloaded",
+                timeout=45000
             )
             if response and response.status == 200:
+                # Make sure the showtimes markup is actually rendered
+                page.wait_for_selector(
+                    "nav.date-filter, article.movie-compare",
+                    state="attached",
+                    timeout=30000
+                )
                 return response
             status = response.status if response else "No response"
             print(f"Invalid response: {status}")
@@ -91,12 +103,21 @@ def scan_vox():
     found_movie_pages = 0
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=True,
-            args=["--disable-http2", "--no-sandbox"]
+        launch_options = {
+            "headless": True,
+            "args": ["--disable-http2", "--no-sandbox"],
+        }
+        if PROXY_URL:
+            launch_options["proxy"] = {"server": PROXY_URL}
+            print("Using proxy from PROXY_URL.")
+        browser = p.chromium.launch(**launch_options)
+        context = browser.new_context(
+            user_agent=USER_AGENT,
+            locale="en-US",
+            timezone_id="Africa/Cairo",
         )
         try:
-            page = browser.new_page()
+            page = context.new_page()
             print("Opening VOX...")
             open_page(page, START_URL)
 
@@ -123,7 +144,7 @@ def scan_vox():
             for index, url in enumerate(pages_to_check[1:], start=2):
                 print(f"\nChecking date page {index}/{len(pages_to_check)}")
                 time.sleep(2)
-                date_page = browser.new_page()
+                date_page = context.new_page()
                 try:
                     open_page(date_page, url)
                     result = extract_showtimes(date_page)
