@@ -22,8 +22,8 @@ def open_page(page, url, retries=MAX_RETRIES):
             print(f"Opening page (attempt {attempt}/{retries}): {url}")
             response = page.goto(
                 url,
-                wait_until="domcontentloaded",
-                timeout=90000
+                wait_until="commit",
+                timeout=60000
             )
             if response and response.status == 200:
                 return response
