@@ -38,8 +38,12 @@ jobs:
           
       - name: Test VOX connection
         run: |
-          echo "Testing VOX website..."
-          curl -I -L --max-time 30 https://egy.voxcinemas.com/showtimes/city-centre-almaza
+          echo "Testing DNS..."
+          getent hosts egy.voxcinemas.com
+
+          echo "Testing HTTPS..."
+          curl -Iv --connect-timeout 15 --max-time 30 \
+            https://egy.voxcinemas.com/showtimes/city-centre-almaza
           
       - name: Run VOX tracker
         env:
